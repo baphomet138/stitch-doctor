@@ -90,6 +90,36 @@ textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px color-mix(in srgb
 }
 .pane h3.side{display:none;margin:0 0 8px;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 input.name{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+/* notes for Ronnie */
+.tn{position:relative;flex:0 0 auto;border:0;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.14);color:var(--on);font-weight:700;white-space:nowrap}
+.tn:active{background:rgba(255,255,255,.28)}
+.badge{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff8a80;color:#3b0000;font-size:12px;font-weight:800;line-height:18px}
+.badge[hidden]{display:none}
+.btn.wide{width:100%;margin:6px 0 12px}
+.nhint{color:var(--mute);font-size:15px;margin:0 0 10px}
+.nthumb{width:54px;height:54px;object-fit:cover;object-position:top;border-radius:8px;flex:0 0 auto;border:1px solid var(--line)}
+.nic{font-size:26px;width:54px;text-align:center;flex:0 0 auto}
+.chips{display:flex;gap:8px;margin-bottom:10px}
+.chip{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 6px;font-weight:700}
+.chip.on{background:var(--brand2);color:#fff;border-color:var(--brand2)}
+textarea.ntext{min-height:120px;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--brand2);flex:0 0 auto}
+.shot{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center}
+.shot img{max-width:100%;max-height:38vh;border-radius:8px;display:block;margin:0 auto}
+.shot .empty{padding:16px}
+.tacap{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);color:var(--ink);font:16px/1.6 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow:hidden}
+.tacap.ph{color:var(--mute)}
+.drawer{position:fixed;inset:0;z-index:40;background:#111;display:flex;flex-direction:column}
+.drawer[hidden]{display:none}
+.dbar{display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+.dbar .grow{flex:1}
+.dbar .mini{padding:8px 10px}
+.sw{flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.25);padding:0}
+.sw.on{border-color:#fff}
+.dwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+#dcv{max-width:100%;max-height:100%;touch-action:none;border-radius:8px;background:#fff}
+.dhint{color:#bbb;text-align:center;margin:0 0 calc(10px + env(safe-area-inset-bottom));font-size:14px}
 </style>
 </head>
 <body>
@@ -97,6 +127,7 @@ input.name{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px so
   <div class="top">
     <span class="logo">🧶 Stitch Doctor</span>
     <button class="pname" id="pname" title="Your patterns"></button>
+    <button class="tn" id="bNotes" aria-label="Notes for Ronnie">💬 Notes<span class="badge" id="notesN" hidden></span></button>
   </div>
   <div class="tools">
     <button class="tb" id="bUndo"><b>↶</b>Undo</button>
@@ -131,6 +162,21 @@ Rnd 3: [sc, inc] x6 (18)"></textarea>
 
 <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div class="drawer" id="drawer" hidden>
+  <div class="dbar">
+    <button class="mini ghost" id="dCancel" style="color:#fff">Cancel</button>
+    <span class="grow"></span>
+    <button class="sw on" data-c="#e11d48" style="background:#e11d48" aria-label="Red pen"></button>
+    <button class="sw" data-c="#facc15" style="background:#facc15" aria-label="Yellow pen"></button>
+    <button class="sw" data-c="#111111" style="background:#111" aria-label="Black pen"></button>
+    <span class="grow"></span>
+    <button class="mini ghost" id="dUndo" style="color:#fff">↶ Undo</button>
+    <button class="mini" id="dDone">Done</button>
+  </div>
+  <div class="dwrap"><canvas id="dcv"></canvas></div>
+  <p class="dhint">Draw with your finger to circle or point at the problem.</p>
+</div>
+<input type="file" id="nfile" accept="image/*" hidden>
 <input type="file" id="file" accept=".txt,.md,.svg,.json,text/plain,image/svg+xml,application/json" hidden>
 
 <script>
@@ -841,6 +887,178 @@ $('scrim').onclick = (e) => { if (e.target === $('scrim')) closeSheet(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 let tt;
 function toast(msg, act, fn) { const t = $('toast'); t.innerHTML = esc(msg) + (act ? `<button id="tAct">${esc(act)}</button>` : ''); t.classList.add('on'); if (act) $('tAct').onclick = () => { fn(); t.classList.remove('on'); }; clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), act ? 6000 : 2200); }
+
+// ---------- notes for Ronnie: fixes, changes, ideas about the app ----------
+const NKEY = 'stitchdoctor.notes.v1';
+const NTYPE = { fix: ['🔧', 'Fix'], change: ['✏️', 'Change'], idea: ['💡', 'Idea'] };
+let notes = [], shot = null;
+try { const n = JSON.parse(localStorage.getItem(NKEY)); if (n && Array.isArray(n.notes)) notes = n.notes; } catch (e) {}
+function saveNotes() { try { localStorage.setItem(NKEY, JSON.stringify({ notes })); return true; } catch (e) { toast('Phone storage is full — send your notes, then clear the sent ones.'); return false; } }
+function notesBadge() { const n = notes.filter(x => !x.sent).length, b = $('notesN'); b.textContent = n; b.hidden = !n; }
+
+// Picture of the screen as it looks right now (drawn from the page itself, no permissions needed).
+async function grabScreen() {
+  try {
+    const w = innerWidth, h = innerHeight, bg = getComputedStyle(document.body).backgroundColor;
+    const body = document.body.cloneNode(true);
+    body.querySelectorAll('.scrim,.toast,.drawer,script,input').forEach(n => n.remove());
+    const src = document.querySelectorAll('main textarea');
+    body.querySelectorAll('main textarea').forEach((t, i) => {
+      const o = src[i], d = document.createElement('div'), inner = document.createElement('div');
+      d.className = 'tacap' + (o.value ? '' : ' ph'); d.setAttribute('style', 'height:' + o.offsetHeight + 'px');
+      inner.style.marginTop = (-o.scrollTop) + 'px'; inner.textContent = o.value || o.placeholder; d.append(inner); t.replaceWith(d);
+    });
+    const m = body.querySelector('main'); if (m) m.style.marginTop = (-scrollY) + 'px';
+    const st = document.createElement('style'); st.textContent = [...document.querySelectorAll('style')].map(x => x.textContent).join('\n'); body.prepend(st);
+    body.setAttribute('style', 'margin:0;width:' + w + 'px;height:' + h + 'px;overflow:hidden;background:' + bg);
+    const xml = new XMLSerializer().serializeToString(body);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + xml + '</foreignObject></svg>';
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+    const k = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / w), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } catch (e) { return null; }
+}
+
+function pickPhoto() {
+  return new Promise(res => {
+    const f = $('nfile'); f.value = '';
+    f.onchange = () => {
+      const file = f.files[0]; if (!file) return res(null);
+      const im = new Image();
+      im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); res(c.toDataURL('image/jpeg', 0.82)); };
+      im.onerror = () => res(null); im.src = URL.createObjectURL(file);
+    };
+    f.click();
+  });
+}
+
+// Full-screen finger drawing on top of a picture. Resolves with the new picture, or null on Cancel.
+function drawOn(src) {
+  return new Promise(res => {
+    const dr = $('drawer'), cv = $('dcv'), g = cv.getContext('2d'), img = new Image();
+    let strokes = [], cur = null, color = dr.querySelector('.sw.on').dataset.c;
+    const paint = () => {
+      g.drawImage(img, 0, 0); g.lineCap = g.lineJoin = 'round';
+      for (const s of strokes) { g.strokeStyle = s.c; g.lineWidth = s.w; g.beginPath(); s.p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (s.p.length === 1) g.lineTo(s.p[0][0] + 0.1, s.p[0][1]); g.stroke(); }
+    };
+    const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+    img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; paint(); dr.hidden = false; };
+    img.src = src;
+    cv.onpointerdown = (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { c: color, w: Math.max(4, cv.width / 110), p: [pt(e)] }; strokes.push(cur); paint(); };
+    cv.onpointermove = (e) => { if (!cur) return; cur.p.push(pt(e)); paint(); };
+    cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+    dr.querySelectorAll('.sw').forEach(b => b.onclick = () => { color = b.dataset.c; dr.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); });
+    $('dUndo').onclick = () => { strokes.pop(); paint(); };
+    const end = (v) => { dr.hidden = true; cv.onpointerdown = cv.onpointermove = null; res(v); };
+    $('dCancel').onclick = () => end(null);
+    $('dDone').onclick = () => end(strokes.length ? cv.toDataURL('image/jpeg', 0.85) : src);
+  });
+}
+
+async function openNotes() { shot = await grabScreen(); listNotes(); }
+function listNotes() {
+  const unsent = notes.filter(n => !n.sent).length;
+  sheet('Notes for Ronnie', '<p class="nhint">Something wrong, something to change, or an idea? Write it here. A picture of the screen comes with it.</p>' +
+    '<button class="btn wide" id="nAdd">＋ New note</button>' +
+    (notes.length ? notes.map((n, i) => '<button class="item" data-i="' + i + '">' + (n.img ? '<img class="nthumb" src="' + n.img + '" alt="">' : '<span class="nic">' + NTYPE[n.type][0] + '</span>') +
+      '<span class="t"><b>' + NTYPE[n.type][0] + ' ' + NTYPE[n.type][1] + '</b> ' + esc(n.text.slice(0, 90)) + (n.text.length > 90 ? '…' : '') +
+      '<small>' + stamp(n.t) + ' · ' + (n.sent ? 'Sent ' + stamp(n.sent) : 'Not sent yet') + '</small></span></button>').join('')
+      : '<div class="empty"><div class="big">💬</div>No notes yet.</div>') +
+    (notes.length ? '<button class="btn wide" id="nSend">' + (unsent ? 'Send ' + unsent + ' new note' + (unsent > 1 ? 's' : '') + ' to Ronnie' : 'Send all notes again') + '</button><p class="nhint">Opens your share menu. Pick Gmail and send it to Ronnie.</p>' : '') +
+    (notes.some(n => n.sent) ? '<button class="mini ghost" id="nClear">Clear sent notes</button>' : ''));
+  $('nAdd').onclick = () => editNote(null);
+  $('sheet').querySelectorAll('.item[data-i]').forEach(b => b.onclick = () => editNote(+b.dataset.i));
+  if ($('nSend')) $('nSend').onclick = sendNotes;
+  if ($('nClear')) $('nClear').onclick = () => {
+    const keep = notes.slice(); notes = notes.filter(n => !n.sent); saveNotes(); listNotes();
+    toast('Sent notes cleared', 'Undo', () => { notes = keep; saveNotes(); notesBadge(); listNotes(); });
+  };
+}
+
+function editNote(i) {
+  const old = i == null ? null : notes[i];
+  const d = old ? { type: old.type, text: old.text, img: old.img } : { type: 'fix', text: '', img: shot, attach: true };
+  const render = () => {
+    sheet(old ? 'Edit note' : 'New note',
+      '<div class="chips">' + Object.entries(NTYPE).map(([k, [ic, l]]) => '<button class="chip' + (d.type === k ? ' on' : '') + '" data-k="' + k + '">' + ic + ' ' + l + '</button>').join('') + '</div>' +
+      '<textarea class="ntext" id="nText" placeholder="What’s wrong, what should change, or your idea. For example: Rnd 4 is fine but it says it’s wrong."></textarea>' +
+      (old ? (old.pattern ? '<p class="nhint">Includes the pattern “' + esc(old.pattern.name) + '” and its problems.</p>' : '')
+        : '<label class="chk"><input type="checkbox" id="nAtt"' + (d.attach ? ' checked' : '') + '> Include “' + esc(cur.name) + '” and the problems it shows</label>') +
+      '<div class="shot">' + (d.img ? '<img src="' + d.img + '" alt="Picture of the screen">' : '<div class="empty">No picture</div>') + '</div>' +
+      '<div class="row">' + (d.img ? '<button class="mini" id="nDraw">✏️ Draw on it</button><button class="mini ghost" id="nRm">Remove picture</button>' : '') +
+      '<button class="mini ghost" id="nPhoto">🖼️ ' + (d.img ? 'Use a photo instead' : 'Add a photo') + '</button></div>' +
+      '<div class="row"><button class="btn" id="nSave">Save note</button>' + (old ? '<button class="btn danger" id="nDel">Delete</button>' : '') + '<button class="btn ghost" id="nBack">Back</button></div>');
+    $('nText').value = d.text;
+    $('nText').oninput = () => { d.text = $('nText').value; };
+    if ($('nAtt')) $('nAtt').onchange = () => { d.attach = $('nAtt').checked; };
+    $('sheet').querySelectorAll('.chip').forEach(b => b.onclick = () => { d.type = b.dataset.k; $('sheet').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
+    if ($('nDraw')) $('nDraw').onclick = async () => { const v = await drawOn(d.img); if (v) d.img = v; render(); };
+    if ($('nRm')) $('nRm').onclick = () => { d.img = null; render(); };
+    $('nPhoto').onclick = async () => { const v = await pickPhoto(); if (v) { d.img = v; render(); } };
+    $('nBack').onclick = listNotes;
+    $('nSave').onclick = () => {
+      d.text = $('nText').value.trim();
+      if (!d.text && !d.img) { toast('Write a few words first.'); return; }
+      if (old) {
+        const was = { type: old.type, text: old.text, img: old.img, sent: old.sent };
+        Object.assign(old, { type: d.type, text: d.text, img: d.img || null, sent: null });
+        if (!saveNotes()) { Object.assign(old, was); return; }
+      } else {
+        const a = an || SD.analyze(ed.value);
+        notes.unshift({ id: uid(), t: Date.now(), sent: null, type: d.type, text: d.text, img: d.img || null,
+          pattern: d.attach ? { name: cur.name, text: ed.value } : null,
+          problems: d.attach ? a.problems.map(p => ({ sev: p.sev, where: p.where, line: p.line + 1, msg: p.msg, text: p.text.trim() })) : null });
+        if (!saveNotes()) { notes.shift(); return; }
+      }
+      notesBadge(); listNotes(); toast('Note saved');
+    };
+    if ($('nDel')) $('nDel').onclick = () => {
+      const at = notes.indexOf(old); notes.splice(at, 1); saveNotes(); notesBadge(); listNotes();
+      toast('Note deleted', 'Undo', () => { notes.splice(at, 0, old); saveNotes(); notesBadge(); listNotes(); });
+    };
+  };
+  render();
+}
+
+function dataFile(url, name) {
+  const b = atob(url.split(',')[1]), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return new File([u], name, { type: 'image/jpeg' });
+}
+function saveFile(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function notesText(list) {
+  const lines = ['Stitch Doctor notes (' + list.length + ')', ''];
+  list.forEach((n, k) => {
+    lines.push((k + 1) + '. ' + NTYPE[n.type][1].toUpperCase() + ' — ' + stamp(n.t), n.text || '(no words, see picture)');
+    if (n.img) lines.push('Picture: note-' + (k + 1) + '.jpg');
+    if (n.pattern) lines.push('Pattern: ' + n.pattern.name + ' (' + n.problems.length + ' problem' + (n.problems.length === 1 ? '' : 's') + ' shown)');
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+async function sendNotes() {
+  let list = notes.filter(n => !n.sent); if (!list.length) list = notes.slice();
+  list = list.slice().reverse();
+  const body = notesText(list);
+  const detail = body + '\n===== Details (patterns and problems at the time of each note) =====\n' + list.map((n, k) =>
+    '\n--- Note ' + (k + 1) + ' · ' + n.type + ' · ' + stamp(n.t) + ' ---\n' + (n.text || '') + '\n' +
+    (n.pattern ? '\nPattern “' + n.pattern.name + '”:\n' + n.pattern.text + '\n\nProblems shown:\n' +
+      (n.problems.length ? n.problems.map(p => '- [' + SEVNAME[p.sev] + '] ' + p.where + ' (line ' + p.line + '): ' + p.msg + '  |  ' + p.text).join('\n') : '(none)') + '\n' : '')).join('');
+  const files = [new File([detail], 'stitchdoctor-notes.txt', { type: 'text/plain' })];
+  list.forEach((n, k) => { if (n.img) files.push(dataFile(n.img, 'note-' + (k + 1) + '.jpg')); });
+  const data = { title: 'Stitch Doctor notes', text: body, files };
+  if (navigator.canShare && navigator.canShare(data)) {
+    try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') toast('Couldn’t open the share menu.'); return; }
+    toast('Handed to your share menu — thanks!');
+  } else {
+    files.forEach(saveFile); toast('Saved the notes file and pictures. Attach them to an email to Ronnie.');
+  }
+  const t = Date.now(); list.forEach(n => { n.sent = t; }); saveNotes(); notesBadge(); listNotes();
+}
+$('bNotes').onclick = openNotes;
+notesBadge();
 
 // ---------- start ----------
 ed.value = cur.text; lastText = cur.text; buttons(); check();

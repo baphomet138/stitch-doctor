@@ -1,6 +1,6 @@
 // Stitch Doctor service worker: makes the app open offline.
 // Bump VERSION whenever any shell file changes so phones pick up the update.
-const VERSION = 'sd-v1';
+const VERSION = 'sd-v3';
 const SHELL = [
   './',
   './index.html',
