@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4b2e83">
+<title>Stitch Doctor</title>
+<style>
+:root{--bg:#f7f4fb;--card:#fff;--ink:#221a30;--mute:#6b6280;--line:#e2dbee;--brand:#4b2e83;--brand2:#6d4bb3;--on:#fff;
+--err:#b3261e;--err-bg:#fdecea;--warn:#8a5300;--warn-bg:#fff3dc;--info:#1d5f9c;--info-bg:#e7f1fb;--ok:#25692a;--ok-bg:#e6f4e7}
+@media (prefers-color-scheme:dark){:root{--bg:#16121d;--card:#211b2b;--ink:#efe9f8;--mute:#a99fbb;--line:#3a3148;--brand:#3a2466;--brand2:#9b7be0;--on:#fff;
+--err:#ff8a80;--err-bg:#3b1f22;--warn:#ffc266;--warn-bg:#382a15;--info:#7cc0ff;--info-bg:#15283a;--ok:#8fd694;--ok-bg:#1b2e1d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--on);padding:calc(8px + env(safe-area-inset-top)) 10px 0}
+.top{display:flex;align-items:center;gap:8px;min-height:44px}
+.logo{font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.pname{flex:1;min-width:0;background:rgba(255,255,255,.14);border:0;border-radius:10px;padding:8px 12px;text-align:left;color:var(--on);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pname::after{content:" ▾";opacity:.7}
+.tools{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tb{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:62px;padding:6px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:var(--on);font-size:13px}
+.tb b{font-size:20px;line-height:1;font-weight:400}
+.tb:disabled{opacity:.35}
+.tb:active{background:rgba(255,255,255,.28)}
+nav.tabs{display:flex;gap:0;background:var(--brand)}
+nav.tabs button{flex:1;border:0;background:none;color:rgba(255,255,255,.75);padding:10px 4px 9px;font-weight:600;border-bottom:3px solid transparent}
+nav.tabs button.on{color:#fff;border-bottom-color:#fff}
+.pill{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:#fff;color:var(--brand);font-size:13px;line-height:20px}
+.pill.err{background:#ff8a80;color:#3b0000}
+main{padding:12px;max-width:1400px;margin:0 auto}
+.pane{display:none}
+.pane.on{display:block}
+.status{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px 14px;margin-bottom:10px;text-align:left;font-weight:600}
+.status.ok{background:var(--ok-bg);color:var(--ok)}
+.status.err{background:var(--err-bg);color:var(--err)}
+.status.warn{background:var(--warn-bg);color:var(--warn)}
+.status.idle{background:var(--card);color:var(--mute);border:1px dashed var(--line)}
+.status .ic{font-size:22px}
+textarea{width:100%;min-height:60vh;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);color:var(--ink);font:16px/1.6 ui-monospace,"Cascadia Mono",Consolas,monospace;outline:none}
+textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand2) 25%,transparent)}
+.example{margin-top:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--brand2)}
+.prob{display:block;width:100%;text-align:left;border:0;border-left:6px solid;border-radius:12px;background:var(--card);padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.prob.err{border-color:var(--err)}.prob.warn{border-color:var(--warn)}.prob.info{border-color:var(--info)}
+.prob .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.prob .sev{font-size:13px;font-weight:700;padding:1px 8px;border-radius:8px}
+.prob.err .sev{background:var(--err-bg);color:var(--err)}.prob.warn .sev{background:var(--warn-bg);color:var(--warn)}.prob.info .sev{background:var(--info-bg);color:var(--info)}
+.prob .where{font-weight:700}
+.prob .msg{margin:6px 0 4px}
+.prob .q{font:14px/1.4 ui-monospace,Consolas,monospace;color:var(--mute);white-space:pre-wrap;word-break:break-word}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.empty .big{font-size:44px}
+.mock{background:#fff;border-radius:14px;border:1px solid var(--line);overflow:auto;padding:8px}
+.mock svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.btn{border:0;border-radius:12px;background:var(--brand2);color:#fff;padding:12px 18px;font-weight:700}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--err)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:var(--card);border-radius:50%;width:38px;height:38px;font-size:20px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.item .t{flex:1;min-width:0}
+.item .t small{display:block;color:var(--mute)}
+.item.cur{border-color:var(--brand2);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand2) 30%,transparent)}
+.mini{border:0;border-radius:10px;padding:8px 12px;background:var(--brand2);color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+.mini.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.mini.danger{background:var(--err)}
+.preview{white-space:pre-wrap;font:14px/1.5 ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:40vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);background:#222;color:#fff;padding:12px 18px;border-radius:24px;opacity:0;transition:.25s;z-index:30;pointer-events:none;font-weight:600;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast button{pointer-events:auto;margin-left:12px;border:0;background:none;color:#c9b6ff;font-weight:800}
+/* wide screens: everything side by side */
+@media (min-width:1000px){
+  nav.tabs{display:none}
+  main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .pane{display:block}
+  #paneEdit{grid-row:span 2}
+  #paneProb,#paneMock{max-height:none}
+  .pane h3.side{display:block}
+}
+.pane h3.side{display:none;margin:0 0 8px;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+input.name{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <span class="logo">🧶 Stitch Doctor</span>
+    <button class="pname" id="pname" title="Your patterns"></button>
+  </div>
+  <div class="tools">
+    <button class="tb" id="bUndo"><b>↶</b>Undo</button>
+    <button class="tb" id="bRedo"><b>↷</b>Redo</button>
+    <button class="tb" id="bSave"><b>💾</b>Save</button>
+    <button class="tb" id="bVers"><b>🕘</b>Versions</button>
+    <button class="tb" id="bExport"><b>📤</b>Export</button>
+    <button class="tb" id="bOpen"><b>📂</b>Open</button>
+    <button class="tb" id="bNew"><b>＋</b>New</button>
+  </div>
+  <nav class="tabs">
+    <button data-tab="Edit" class="on">Pattern</button>
+    <button data-tab="Prob">Problems<span class="pill" id="pill">0</span></button>
+    <button data-tab="Mock">Mock-up</button>
+  </nav>
+</header>
+<main>
+  <section class="pane on" id="paneEdit">
+    <button class="status idle" id="status"><span class="ic">✍️</span><span id="statusTxt">Type or paste a pattern</span></button>
+    <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type or paste a pattern here, for example:
+
+Rnd 1: 6 sc in MR (6)
+Rnd 2: inc x6 (12)
+Rnd 3: [sc, inc] x6 (18)"></textarea>
+    <button class="example" id="bExample">Try an example pattern</button>
+  </section>
+  <section class="pane" id="paneProb"><h3 class="side">Problems</h3><div id="probs"></div></section>
+  <section class="pane" id="paneMock"><h3 class="side">Mock-up</h3><div class="mock" id="mock"></div>
+    <div class="row"><button class="btn" id="bSaveSvg">Save mock-up picture</button></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept=".txt,.md,.svg,.json,text/plain,image/svg+xml,application/json" hidden>
+
+<script>
+// ==CORE-START==  (pattern reading + checking + mock-up; no page access here)
+const SD = (() => {
+const H = { sc: 1, hdc: 1.5, dc: 2, tr: 3, dtr: 4 };
+const STN_LIST = ['sc2tog','sc3tog','hdc2tog','hdc3tog','dc2tog','dc3tog','tr2tog','tr3tog','fpsc','bpsc','fphdc','bphdc','fpdc','bpdc','fptr','bptr',
+  'hdc','dtr','esc','ddc','slst','inc','dec','sc','dc','tr','bobble','puff','popcorn','cl'];
+const STN = '(?:' + STN_LIST.join('|') + ')';
+const TAIL = '(?:st|ch|sc|hdc|dc|tr)';
+
+function stInfo(n) {
+  let m = n.match(/^(sc|hdc|dc|tr)(\d)tog$/); if (m) return { c: +m[2], p: 1, h: H[m[1]] };
+  m = n.match(/^[fb]p(sc|hdc|dc|tr)$/); if (m) return { c: 1, p: 1, h: H[m[1]] };
+  const t = { sc:[1,1,1], hdc:[1,1,1.5], dc:[1,1,2], tr:[1,1,3], dtr:[1,1,4], esc:[1,1,1.25], ddc:[1,1,1], slst:[1,1,.25],
+    inc:[1,2,1], dec:[2,1,1], bobble:[1,1,2], puff:[1,1,1.5], popcorn:[1,1,2], cl:[1,1,2] }[n];
+  return t ? { c: t[0], p: t[1], h: t[2] } : null;
+}
+
+// Turn the many ways people write crochet into one short vocabulary.
+function norm(s) {
+  s = ' ' + s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—−]/g, '-').replace(/×/g, 'x') + ' ';
+  const R = [
+    [/\bdc (?:in )?(?:the )?(?:front loop |fl |flo )?(?:of )?(?:the )?(?:st |stitch )?(?:2|two) rows? below\b|\bdropped? (?:dc|double crochet)\b/g, 'ddc'],
+    [/half[- ]?double crochets?/g, 'hdc'], [/double crochets?/g, 'dc'], [/single crochets?/g, 'sc'],
+    [/(?:treble|triple) crochets?|\btrebles?\b|\btrc\b/g, 'tr'],
+    [/slip ?stitch(?:es)?|\bsl\.? ?sts?\b|\bss\b/g, 'slst'],
+    [/magic (?:ring|circle|loop)|adjustable (?:ring|loop)|\bmc\b(?! ?\d)|\bmr\b/g, 'mr'],
+    [/\b(?:sc|hdc|dc) ?(\d)tog\b/g, (m) => m.replace(/\s/g, '')],
+    [/invisible decreases?|\binv ?decs?\b|\binvdec\b|\bdecreases?\b|\bdecs?\b/g, 'dec'],
+    [/\bincreases?\b|\bincs?\b/g, 'inc'],
+    [/\b(?:sc|hdc|dc) inc\b/g, 'inc'], [/\b(?:sc|hdc|dc) dec\b/g, 'dec'],
+    [/\bch(?:ain)?-?\d*[- ]?(?:sps?|spaces?)\b/g, 'sp'], [/\bspaces?\b|\bsps?\b/g, 'sp'],
+    [/\bstitch(?:es)?\b|\bsts?\b/g, 'st'],
+    [/\bchains?\b|\bchs\b|\bch\./g, 'ch '],
+    [/\b(?:in|through|into) (?:the )?(?:front|back) loops?(?: only)?\b|\b(?:in )?(?:the )?(?:flo|blo)\b/g, ' '],
+    [/\b(?:in )?(?:all|every)\b(?= st| ch| sc)/g, 'in each'],
+    [/\bskip\b|\bsk\b/g, 'sk'], [/\brepeat\b|\brep\b/g, 'rep'],
+    [/\btimes\b|\btime\b/g, 'x'], [/\bx(\d)/g, 'x $1'],
+    [/\bfasten off\b|\bf\/o\b|\bfinish off\b|\bbind off\b/g, 'fo'],
+    [/\b(?:around|across) to (?:the )?last\b/g, 'to last'],
+    [/\bthe\b|\bof\b|\ba\b(?= mr| ring)/g, ' '],
+    [/\btwo\b/g, '2'], [/\bthree\b/g, '3'], [/\bfour\b/g, '4'], [/\bsix\b/g, '6'],
+  ];
+  for (const [re, to] of R) s = s.replace(re, to);
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function splitTop(s) {
+  const out = []; let d = 0, cur = '';
+  for (const ch of s) {
+    if ('[({'.includes(ch)) d++;
+    if ('])}'.includes(ch)) d = Math.max(0, d - 1);
+    if ((ch === ',' || ch === ';') && d === 0) { out.push(cur); cur = ''; continue; }
+    if (ch === '.' && d === 0 && /\D$/.test(cur)) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  const res = [];
+  for (let p of out) {
+    p = p.trim(); if (!p) continue;
+    if (/[\[\(\{]/.test(p)) { res.push(p); continue; }
+    for (const q of p.split(/\s+(?:and|then|&)\s+/)) if (q.trim()) res.push(q.trim());
+  }
+  return res;
+}
+
+function parseTimes(rest) {
+  rest = rest.replace(/^rep\s*/, '').replace(/^[,;:]\s*/, '').trim();
+  let m;
+  if (!rest) return { missing: true };
+  if ((m = rest.match(/^(\d+)\s*more\s*x$/))) return { times: +m[1] + 1 };
+  if ((m = rest.match(/^x\s*(\d+)$|^(\d+)\s*x$/))) return { times: +(m[1] || m[2]) };
+  if ((m = rest.match(/^(?:around|across)?\s*to last(?:\s+(\d+))?\s*(?:st|ch)?$/))) return { around: true, leave: +(m[1] || 1) };
+  if (/^(?:around|across|to end|across to end|until end|around to end|to end of (?:row|rnd|round))$/.test(rest)) return { around: true };
+  return { bad: rest };
+}
+
+function matchClose(s, i) { let d = 0; for (let j = i; j < s.length; j++) { if ('[({'.includes(s[j])) d++; else if ('])}'.includes(s[j])) { d--; if (!d) return j; } } return -1; }
+
+function parseSeq(s, ctx) {
+  const items = [];
+  for (const piece of splitTop(s)) { const it = parsePiece(piece, ctx); if (it) items.push(it); }
+  return items;
+}
+
+function parsePiece(p, ctx) {
+  p = p.replace(/^rep\s+(?=[\[\(\{])/, '').replace(/^\*+|\*+$/g, '').trim();
+  if (!p) return null;
+  if (/^[\[\(\{]/.test(p)) {
+    const j = matchClose(p, 0);
+    if (j > 0) {
+      const inner = parseSeq(p.slice(1, j), ctx);
+      const t = parseTimes(p.slice(j + 1).trim());
+      if (t.bad) return { type: 'unknown', text: p };
+      return { type: 'rep', items: inner, ...t, text: p };
+    }
+  }
+  const m = p.match(/^(.*\S)\s+(?:x\s*(\d+)|(\d+)\s*x)$/);
+  if (m && !/^\d+$/.test(m[1])) { const a = parseAtom(m[1], ctx); if (a && a.type !== 'unknown' && a.type !== 'remark') return { type: 'rep', items: [a], times: +(m[2] || m[3]), text: p }; return { type: 'unknown', text: m[1] }; }
+  return parseAtom(p, ctx);
+}
+
+function st(s, c, p, extra) { const i = stInfo(s); return Object.assign({ type: 'st', st: s, c, p, h: i.h }, extra || {}); }
+
+function parseAtom(p, ctx) {
+  p = p.replace(/[.:]+$/, '').replace(/^(?:then|and)\s+/, '').trim();
+  if (!p) return null;
+  if (/^in\b/.test(p) && ctx.lastSt) p = ctx.lastSt + ' ' + p;
+  let m, R = (src) => new RegExp(src);
+  if (/^(?:do not turn|don't turn|dont turn|without turning)$/.test(p)) return { type: 'ctl', noturn: true };
+  if (/^turn(?: work)?$/.test(p)) return { type: 'ctl', turn: true };
+  if (/^(?:fo|stuff|pm|place marker|move marker|weave|leave|cut|sew|insert|attach|embroider|close|finish|pull|tie|secure|mark)\b/.test(p)) return { type: 'ctl' };
+  if (/^join\b|^slst\b.*\b(?:to|in|into)\b.*\b(?:first|1st|beg|beginning|top|starting|initial)\b/.test(p)) return { type: 'ctl', join: true };
+  if ((m = p.match(/^(?:change to|switch to|with|using|join|in|drop \w+, pick up)\s+(?:color\s+|colour\s+|col\s+)?([a-d]|mc|cc\d?)$/))) return { type: 'ctl', color: m[1] };
+  if (p === 'mr' || /^(?:make|form|start with|create) mr$/.test(p)) return { type: 'ctl', mr: true };
+  if ((m = p.match(R('^(?:mr,?\\s*(?:with\\s*)?(\\d+)\\s*(' + STN + ')|(\\d+)\\s*(' + STN + ')\\s*(?:in(?:to)?\\s*)?mr)$')))) {
+    const s = m[2] || m[4]; ctx.lastSt = s; return st(s, 0, +(m[1] || m[3]), { base: true });
+  }
+  if ((m = p.match(/^ch\s*(\d+)?$/))) return { type: 'ch', n: +(m[1] || 1) };
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')\\s+in(?:to)?\\s+(\\d+)(?:st|nd|rd|th)\\s+ch\\s+from\\s+hook$')))) {
+    const s = m[2]; ctx.lastSt = s; return st(s, +m[3], +(m[1] || 1) * stInfo(s).p);
+  }
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')\\s+(?:in(?:to)?\\s+)?(?:(?:each|next|same|first|last|corner|following)\\s+)*(?:sp|ring)\\b.*$')))) {
+    const s = m[2]; ctx.lastSt = s; const ring = /\bring\b/.test(p);
+    return st(s, 0, +(m[1] || 1), ring ? { base: true } : { sp: true });
+  }
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')(?:\\s+(?:in(?:to)?\\s+)?(each\\s+)(?:remaining\\s+)?' + TAIL + '?)?\\s*(around|across|to end|across to end|until end|to last(?:\\s+(\\d+))?\\s*' + TAIL + '?)?$')))
+      && (m[3] || m[4])) {
+    const s = m[2], i = stInfo(s), n = +(m[1] || 1); ctx.lastSt = s;
+    const leave = /^to last/.test(m[4] || '') ? +(m[5] || 1) : null;
+    return { type: 'each', st: s, c: i.c, p: n * i.p, h: i.h, leave };
+  }
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')\\s+in(?:to)?\\s+(?:each\\s+)?(?:next|following)\\s*(\\d+)?\\s*' + TAIL + '?$')))) {
+    const s = m[2], i = stInfo(s), n = +(m[1] || 1), k = +(m[3] || 1); ctx.lastSt = s;
+    return st(s, k * i.c, k * n * i.p);
+  }
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')\\s+in(?:to)?\\s+(?:same|this|that)\\s*(?:st|ch|sp|place)?(?:\\s+as\\s+.*)?$')))) {
+    const s = m[2]; ctx.lastSt = s; return st(s, 0, +(m[1] || 1) * stInfo(s).p);
+  }
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')\\s+in(?:to)?\\s+(?:first|1st|last|beg|beginning|top|turning)\\b.*$')))) {
+    const s = m[2]; ctx.lastSt = s; return st(s, 1, +(m[1] || 1) * stInfo(s).p);
+  }
+  if ((m = p.match(R('^(?:(\\d+)\\s*)?(' + STN + ')(?:\\s*(\\d+))?$')))) {
+    const s = m[2], k = +(m[1] || m[3] || 1), i = stInfo(s); ctx.lastSt = s;
+    return st(s, k * i.c, k * i.p);
+  }
+  if ((m = p.match(R('^sk\\s*(?:next\\s*)?(\\d+)?\\s*' + TAIL + '?$')))) return { type: 'st', st: 'sk', c: +(m[1] || 1), p: 0, h: 0, skip: true };
+  // a remark rather than an instruction: no stitch words and no numbers
+  if (!R('\\b' + STN + '\\b|\\bch\\b|\\d').test(p) && p.split(' ').length >= 2 && !/\b(?:around|across|each|next|in|into|same|st)\b/.test(p)) return { type: 'remark', text: p };
+  return { type: 'unknown', text: p };
+}
+
+// Stitches used/made by a fixed list (no "around"); null if it depends on what's there.
+function staticCP(items) {
+  let c = 0, p = 0;
+  for (const it of items) {
+    if (it.type === 'st') { c += it.c; p += it.p; }
+    else if (it.type === 'rep' && it.times) { const s = staticCP(it.items); if (!s) return null; c += s.c * it.times; p += s.p * it.times; }
+    else if (it.type === 'each' || (it.type === 'rep' && !it.times)) return null;
+  }
+  return { c, p };
+}
+function firstSt(items) { for (const it of items) { if (it.type === 'st' && !it.skip) return it; if (it.type === 'each') return it; if (it.type === 'rep') { const f = firstSt(it.items); if (f) return f; } } return null; }
+function onlyCtlAfter(items, i) { for (let j = i + 1; j < items.length; j++) if (!['ctl', 'remark'].includes(items[j].type)) return false; return true; }
+
+function run(items, L, opt) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const after = () => { const s = staticCP(items.slice(i + 1)); return s ? s.c : 0; };
+    if (it.type === 'st') {
+      if (it.sp) L.spaces = true; if (it.base) L.base = true;
+      L.used += it.c; L.prod += it.p; if (!it.skip) { L.saw = true; L.h = Math.max(L.h, it.h); }
+    } else if (it.type === 'ch') {
+      if (!L.saw) L.leadCh += it.n;
+      else if (onlyCtlAfter(items, i) && opt.top) L.trailCh += it.n;
+      else L.chains += it.n;
+    } else if (it.type === 'each') {
+      if (L.avail == null) { L.unk = true; continue; }
+      const leave = it.leave != null ? it.leave : after();
+      const rem = L.avail - L.used - leave;
+      if (rem < 0) { L.over = true; continue; }
+      const t = Math.floor(rem / it.c), lo = rem - t * it.c;
+      if (lo) L.notes.push({ sev: 'err', msg: it.st === 'dec' || it.c === 2
+        ? `“${it.st} around” needs an even number of stitches, but there are ${L.avail}. One stitch is left over.`
+        : `${lo} stitch${lo > 1 ? 'es are' : ' is'} left over at the end.` }), L.leftFlag = true;
+      L.used += t * it.c; L.prod += t * it.p; L.saw = true; L.h = Math.max(L.h, it.h);
+    } else if (it.type === 'rep') {
+      if (it.missing) L.notes.push({ sev: 'warn', msg: `“${it.text}” has no repeat count. I read it as “repeat around”. Add “x6” (or however many) to make it clear.` });
+      if (it.times) { for (let k = 0; k < it.times; k++) run(it.items, L, { top: false }); if (it.amb) L.starAmb = it; L.rep = { items: it.items, times: it.times }; continue; }
+      const s = staticCP(it.items);
+      if (!s || s.c === 0 || L.avail == null) { L.unk = true; continue; }
+      const leave = it.leave != null ? it.leave : after();
+      const rem = L.avail - L.used - leave;
+      const t = Math.floor(rem / s.c), lo = rem - t * s.c;
+      if (lo) { L.notes.push({ sev: 'err', msg: `The repeat uses ${s.c} stitches, but ${rem} doesn’t divide by ${s.c}. ${lo} stitch${lo > 1 ? 'es are' : ' is'} left over.` }); L.leftFlag = true; }
+      for (let k = 0; k < t; k++) run(it.items, L, { top: false });
+      L.rep = { items: it.items, times: t };
+    } else if (it.type === 'ctl') {
+      if (it.turn) L.turn = true; if (it.noturn) L.noturn = true; if (it.join) L.join = true;
+      if (it.mr) L.base = true; if (it.color) L.color = it.color;
+    } else if (it.type === 'unknown') L.unknown.push(it.text);
+  }
+}
+function evalLine(items, avail) {
+  const L = { avail, used: 0, prod: 0, chains: 0, leadCh: 0, trailCh: 0, h: 0, saw: false, spaces: false, base: false, unk: false,
+    turn: false, noturn: false, join: false, color: null, unknown: [], notes: [], leftFlag: false, over: false, rep: null, starAmb: null };
+  run(items, L, { top: true });
+  if (L.base) { L.avail = null; }
+  L.known = !L.unk && !L.over && L.saw;
+  return L;
+}
+
+function starTransform(body, ctx) {
+  const sm = body.match(/^(.*?)\*\s*(.*?)\s*[,;]?\s*rep\s+from\s*\*+\s*(.*)$/);
+  if (!sm) return body;
+  let [, pre, inner, suf] = sm; inner = inner.replace(/[,;]\s*$/, '');
+  const parts = splitTop(suf); let first = parts[0] || '', tok = 'around', amb = null, m;
+  if ((m = first.match(/^(\d+)\s*more\s*x$/))) { tok = 'x' + (+m[1] + 1); parts.shift(); }
+  else if ((m = first.match(/^(\d+)\s*x$|^x\s*(\d+)$/))) { const n = +(m[1] || m[2]); tok = 'x' + n; amb = n; parts.shift(); }
+  else if ((m = first.match(/^(?:around|across)?\s*to last(?:\s+(\d+))?\s*(?:st|ch)?$/))) { tok = 'to last ' + (m[1] || 1); parts.shift(); }
+  else if (/^(?:around|across|to end|across to end|until end)$/.test(first)) parts.shift();
+  ctx.amb = amb;
+  return (pre.trim() ? pre.trim().replace(/[,;]$/, '') + ', ' : '') + '[' + inner + '] ' + tok + (parts.length ? ', ' + parts.join(', ') : '');
+}
+
+const COUNT_RES = [
+  /[\(\[]\s*(\d+)\s*(?:st|sts|stitches|sc|hdc|dc|tr|total)?\s*\.?[\)\]]\s*\.?\s*$/i,
+  /(?:^|[.,;)\t]|\s{2,}|\s[-–—=:]\s?|[-–—=])\s*(\d+)\s*(?:st|sts|stitches|sc|hdc|dc|tr)\.?\s*$/i,
+  /\s[-–—=]\s*(\d+)\s*\.?\s*$/,
+];
+const LABEL_RE = /^(rounds?|rnds?|rows?|r)\.?\s*(\d+)(?:\s*(?:-|–|—|to|thru|through|&|and)\s*(\d+))?(?:\s*\(([^)]{1,24})\))?\s*[:.)\-–—]?\s*(.*)$/i;
+
+function parseLine(raw, idx, rows) {
+  const t = raw.trim();
+  if (!t) return { idx, kind: 'blank' };
+  const lm = t.match(LABEL_RE);
+  const ctx = { lastSt: null, amb: null };
+  if (!lm) {
+    const n = norm(t).replace(/[.:]+$/, '');
+    let f = n.match(/^(?:foundation\s*(?:ch(?:ain)?)?\s*:?\s*)?ch\s*(\d+)$/);
+    if (f) return { idx, kind: 'found', n: +f[1] };
+    if (/^\s*[-•*·]/.test(t) || t.length > 60 || /[.!?]$/.test(t) || /^(stuff|sew|attach|embroider|weave|leave|cut|fasten|f\/o|fo\b|place|pm|insert|note|tip|materials?|yarn|hook|gauge|size|finish|close|make|abbreviations?|skill|finished|repeat|rep\b)/i.test(t) || /\d.*(mm|in\b|yds?|″|")/.test(t))
+      return { idx, kind: 'note' };
+    return { idx, kind: 'head', name: t.replace(/[:]+$/, '').trim() };
+  }
+  const lk = lm[1].toLowerCase();
+  const kind = /^row/.test(lk) ? 'row' : /^r(?:nd|ound)/.test(lk) ? 'rnd' : 'r';
+  const num = +lm[2], numEnd = lm[3] ? +lm[3] : null;
+  let colorTag = null;
+  if (lm[4] && /^(?:[a-d]|mc|cc\d?|col(?:or|our)? [a-d])$/i.test(lm[4].trim())) colorTag = lm[4].trim().toLowerCase().replace(/^col\w* /, '');
+  let body = lm[5].replace(/^\(?\b(?:rs|ws|right side|wrong side)\b\)?\s*[:.\-]?\s*/i, '');
+  let stated = null;
+  for (const re of COUNT_RES) { const m = body.match(re); if (m) { stated = +m[1]; body = body.slice(0, m.index).trim(); break; } }
+  if (stated == null) { const m = body.match(/\(\s*(\d+)\s*(?:st|sts|stitches)\s*\)/i); if (m) { stated = +m[1]; body = body.replace(m[0], ' '); } }
+  let nb = norm(body);
+  let ref = nb.replace(/[.,]+$/, '').match(/^rep\s+(rows?|rnds?|rounds?|r)\s*(\d+)$/);
+  let items;
+  if (ref && rows[+ref[2]]) items = rows[+ref[2]];
+  else {
+    nb = starTransform(nb, ctx);
+    items = parseSeq(nb, ctx);
+    if (ctx.amb) { const r = items.find(x => x.type === 'rep' && x.times === ctx.amb); if (r) r.amb = true; }
+  }
+  const mr = items.some(x => x.base || (x.type === 'ctl' && x.mr));
+  const res = { idx, kind, num, numEnd, stated, items, colorTag, mr, ref: ref ? +ref[2] : null, refMissing: ref && !rows[+ref[2]] };
+  if (!ref) rows[num] = items;
+  if (numEnd) for (let k = num; k <= numEnd; k++) rows[k] = items;
+  return res;
+}
+
+const PAL = { a: '#2f2a40', mc: '#2f2a40', b: '#eadcb5', cc: '#eadcb5', cc1: '#eadcb5', c: '#9b5de5', cc2: '#9b5de5', d: '#f15bb5', cc3: '#f15bb5' };
+const SEV_ORDER = { err: 3, warn: 2, info: 1 };
+
+function analyze(text) {
+  const lines = text.split(/\r?\n/);
+  const rowsByNum = {};
+  const sections = [], problems = [];
+  let sec = null, pending = null;
+  const newSec = (name) => { sec = { name: name || 'Piece ' + (sections.length + 1), mode: null, prev: null, lastNum: null, rounds: [], lines: 0,
+    base: null, streak: false, joinYes: [], joinNo: [], stackK: null, stackN: 0, stackTip: false, prevTurn: false, prevNoTurn: false, prevTrail: 0,
+    turnWarned: false, tchWarned: false, color: null, found: false }; sections.push(sec); };
+  const ensure = () => {
+    if (!sec) newSec(pending);
+    else if (pending) { if (sec.lines > 0) newSec(pending); else if (!sec.found) sec.name = pending; }
+    pending = null;
+  };
+  const label = (p) => {
+    const w = p.mode === 'rnd' ? 'Rnd' : 'Row';
+    return p.numEnd ? `${w}s ${p.num}–${p.numEnd}` : `${w} ${p.num}`;
+  };
+  const add = (sev, p, msg) => { if (!problems.some(x => x.line === p.idx && x.msg === msg)) problems.push({ sev, line: p.idx, where: p.where || ('Line ' + (p.idx + 1)), msg, text: lines[p.idx] }); };
+
+  for (let i = 0; i < lines.length; i++) {
+    const p = parseLine(lines[i], i, rowsByNum);
+    if (p.kind === 'blank' || p.kind === 'note') continue;
+    if (p.kind === 'head') { pending = p.name; continue; }
+    if (p.kind === 'found') { if (!sec || sec.lines > 0 || sec.found) newSec(pending); else if (pending) sec.name = pending; pending = null; sec.prev = p.n; sec.found = true; sec.mode = sec.mode || 'row'; continue; }
+
+    // numbered row / round
+    if (sec && sec.lastNum != null && p.num === 1 && sec.lastNum > 1 && !pending) pending = null, newSec(null);
+    else ensure();
+    const mode = p.kind === 'row' ? 'row' : p.kind === 'rnd' ? 'rnd' : (p.mr ? 'rnd' : sec.found ? 'row' : (sec.mode || 'rnd'));
+    if (!sec.mode) sec.mode = mode;
+    p.mode = mode; p.where = label(p);
+    sec.lines++;
+
+    if (p.refMissing) add('warn', p, `Says to repeat ${mode === 'rnd' ? 'Rnd' : 'Row'} ${p.ref}, but there’s no ${mode === 'rnd' ? 'Rnd' : 'Row'} ${p.ref} before this.`);
+    if (sec.lastNum != null) {
+      if (p.num === sec.lastNum) add('warn', p, `There are two ${mode === 'rnd' ? 'Rnd' : 'Row'} ${p.num}s.`);
+      else if (p.num > sec.lastNum + 1) add('warn', p, `Jumps from ${sec.lastNum} to ${p.num} — ${p.num - sec.lastNum === 2 ? (mode === 'rnd' ? 'Rnd ' : 'Row ') + (sec.lastNum + 1) + ' is' : 'some are'} missing.`);
+      else if (p.num < sec.lastNum) add('warn', p, `Numbering goes backwards (${sec.lastNum} then ${p.num}).`);
+    }
+    sec.lastNum = p.numEnd || p.num;
+
+    const reps = p.numEnd ? Math.max(1, p.numEnd - p.num + 1) : 1;
+    let avail = p.mr ? null : sec.prev, L = null, first = null;
+    if (p.colorTag) sec.color = p.colorTag;
+    for (let r = 0; r < reps; r++) {
+      L = evalLine(p.items, avail);
+      if (!first) first = L;
+      if (L.color) sec.color = L.color;
+      const count = L.known ? L.prod : (p.stated != null ? p.stated : (avail != null ? avail : 0));
+      sec.rounds.push({ label: mode === 'rnd' ? 'Rnd ' + (p.num + r) : 'Row ' + (p.num + r), count, h: L.h || 1, color: sec.color, line: i, sev: null });
+      avail = count;
+      if (r === 0 && reps > 1 && L.known && L.prod !== (p.mr ? L.prod : sec.prev)) { /* changing range: keep simulating */ }
+      else if (r === 0 && reps > 1) { for (let k = 1; k < reps; k++) sec.rounds.push({ ...sec.rounds[sec.rounds.length - 1], label: (mode === 'rnd' ? 'Rnd ' : 'Row ') + (p.num + k) }); break; }
+    }
+
+    // --- checks a human pattern-tester would do ---
+    for (const n of first.notes) add(n.sev, p, n.msg);
+    const unk = first.unknown;
+    if (unk.length) add('warn', p, `I can’t read ${unk.map(u => '“' + u + '”').join(', ')}. Check the spelling, or use the usual short names (sc, hdc, dc, inc, dec…).`);
+    if (first.over) add('err', p, `Asks for more stitches than the ${mode === 'rnd' ? 'round' : 'row'} before has (${first.avail}).`);
+    const final = L, Pf = final.prod;
+    if (final.known && p.stated != null && p.stated !== Pf) {
+      let ok = false;
+      if (final.starAmb) {
+        const r = final.starAmb; r.times++; const L2 = evalLine(p.items, first.avail); r.times--;
+        if (L2.known && L2.prod === p.stated) { ok = true; add('warn', p, `“Repeat from * ${r.times} times” can be read two ways. The count (${p.stated}) only works if it means ${r.times} MORE times. Write “${r.times} more times” to be clear.`); }
+      }
+      if (!ok && p.stated === Pf + 1 && (first.leadCh >= 2 || (mode === 'row' && sec.prevTrail >= 2))) { ok = true; add('info', p, 'This count includes the starting chain as a stitch. That’s fine — just count it the same way every time.'); }
+      if (!ok && final.chains && p.stated === Pf + final.chains) ok = true;
+      if (!ok) add('err', p, `Says ${p.stated} stitches, but following the steps makes ${Pf}${Pf < p.stated ? ', ' + (p.stated - Pf) + ' fewer' : ', ' + (Pf - p.stated) + ' more'}.`);
+    }
+    if (first.known && first.avail != null && !first.spaces && !first.base && !first.leftFlag) {
+      if (first.used > first.avail) add('err', p, `Needs ${first.used} stitches to work into, but the ${mode === 'rnd' ? 'round' : 'row'} before only has ${first.avail}.`);
+      else if (first.used < first.avail) add('warn', p, `Works ${first.used} of the ${first.avail} stitches, leaving ${first.avail - first.used} unworked. Fine if that’s on purpose (shaping); otherwise add them.`);
+    }
+    if (!final.known && p.stated == null && !unk.length && !first.over) add('warn', p, 'I can’t work out how many stitches this makes and no count is given. Add one at the end, like (24), so the next lines can be checked.');
+    if (first.spaces) add('info', p, 'Worked into spaces, so I checked the count only (not stitch-by-stitch).');
+
+    if (mode === 'row') {
+      const fs = firstSt(p.items);
+      const climb = first.leadCh + sec.prevTrail;
+      if (sec.lines > 1 && !(first.turn || sec.prevTurn || first.noturn || sec.prevNoTurn) && !sec.turnWarned) { sec.turnWarned = true; add('warn', p, 'No “turn” between this row and the one before. Flat rows are turned each time — unless every row starts from the same side on purpose.'); }
+      if (fs && climb === 0 && !p.mr && sec.lines > 1 && !sec.tchWarned) {
+        if (fs.h >= 2) { sec.tchWarned = true; add('warn', p, 'Starts with tall stitches but no turning chain (ch 2 or ch 3) to climb up. The edge will be short and pull in.'); }
+        else if (fs.h >= 1) { sec.tchWarned = true; add('info', p, 'No “ch 1” before the first stitch. Most patterns add one so the edge doesn’t get tight.'); }
+      }
+      sec.prevTurn = first.turn; sec.prevNoTurn = first.noturn; sec.prevTrail = first.trailCh;
+    } else {
+      if (!p.mr) (first.join ? sec.joinYes : sec.joinNo).push(p);
+      // growth: flat circles add the same amount each round; too fast ruffles, too slow cups
+      const n = sec.rounds.length, cur = sec.rounds[n - 1], prev = sec.rounds[n - 1 - reps] || null;
+      if (p.mr && final.known) { sec.base = Pf; sec.streak = true; }
+      else if (prev && final.known && !first.spaces) {
+        const d = cur.count - prev.count, dr = d / (2 * Math.PI), seg = Math.max(1, cur.h);
+        let flagged = false;
+        if (dr > seg * 1.3) { flagged = true; add('warn', p, `Grows by ${d} stitches in one round — faster than the fabric can lie flat. Expect a wavy, ruffled edge here.`); }
+        else if (-dr > seg * 1.3) { flagged = true; add('warn', p, `Drops ${-d} stitches in one round — the fabric will pucker and pull in hard here.`); }
+        if (sec.streak && d !== sec.base) {
+          if (!flagged && d > 0 && sec.base) add('warn', p, `Adds ${d} stitches — the rounds before each added ${sec.base}. A flat circle adds the same number every round, so it will ${d > sec.base ? 'start to ruffle' : 'start to cup'} here.`);
+          sec.streak = false;
+        }
+      }
+      // stacked increases tip
+      const ri = final.rep && final.rep.items;
+      if (ri && ri.length === 2 && ri[0].type === 'st' && ri[0].st === 'sc' && ri[1].type === 'st' && ri[1].st === 'inc') {
+        const k = ri[0].c;
+        sec.stackN = sec.stackK != null && k === sec.stackK + 1 ? sec.stackN + 1 : 1; sec.stackK = k;
+        if (sec.stackN >= 4 && !sec.stackTip) { sec.stackTip = true; add('info', p, 'The increases land in the same spots every round, which can make a hexagon shape. To keep it round, split the plain stitches on some rounds, e.g. [sc 2, inc, sc 2] instead of [sc 4, inc].'); }
+      } else if (ri && ri.length === 3 && ri[1].st === 'inc') { sec.stackN = 0; sec.stackK = (ri[0].c || 0) + (ri[2].c || 0); }
+    }
+    sec.prev = final.known ? Pf : (p.stated != null ? p.stated : (final.avail != null ? final.avail : sec.prev));
+  }
+  // joined vs spiral mix-ups
+  for (const s of sections) if (s.joinYes.length && s.joinNo.length) {
+    const minority = s.joinYes.length < s.joinNo.length ? s.joinYes : s.joinNo, joinedMost = minority === s.joinNo;
+    for (const p of minority) add('warn', p, joinedMost ? 'The other rounds end with a join (sl st to first st), but this one doesn’t. Mixing joined and spiral rounds makes a step in the fabric.'
+      : 'This round joins, but the others are worked in a spiral. Is the join on purpose?');
+  }
+  problems.sort((a, b) => a.line - b.line || SEV_ORDER[b.sev] - SEV_ORDER[a.sev]);
+  for (const s of sections) for (const r of s.rounds) { for (const q of problems) if (q.line === r.line && (!r.sev || SEV_ORDER[q.sev] > SEV_ORDER[r.sev])) r.sev = q.sev; }
+  const used = sections.filter(s => s.rounds.length);
+  return { sections: used, problems, counts: { err: problems.filter(p => p.sev === 'err').length, warn: problems.filter(p => p.sev === 'warn').length, info: problems.filter(p => p.sev === 'info').length, lines: used.reduce((a, s) => a + s.rounds.length, 0) } };
+}
+
+// ---------------- mock-up (SVG) ----------------
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const SEVC = { err: '#c62828', warn: '#e08a00', info: '#1d5f9c' };
+const DEF = '#b9a6e0';
+
+function geom(sec) {
+  if (sec.mode === 'row') {
+    let y = 0; const rows = sec.rounds.map(r => { const o = { ...r, w: r.count, y0: y, y1: y + r.h }; y += r.h; return o; });
+    const W = Math.max(1, ...rows.map(r => r.w));
+    return { kind: 'rows', rows, W, Hh: y };
+  }
+  let z = 0, rPrev = 0; const pts = [];
+  for (const r of sec.rounds) {
+    const rad = r.count / (2 * Math.PI), dr = rad - rPrev, seg = r.h;
+    const dz = Math.sqrt(Math.max(0, seg * seg - dr * dr));
+    pts.push({ ...r, r0: rPrev, r1: rad, z0: z, z1: z + dz, ruffle: Math.abs(dr) > seg * 1.3 });
+    z += dz; rPrev = rad;
+  }
+  const R = Math.max(0.5, ...pts.map(p => p.r1)), Z = z;
+  if (Z < R * 0.45) return { kind: 'top', pts, W: 2 * R, Hh: 2 * R };
+  return { kind: 'side', pts, W: 2 * R, Hh: Z };
+}
+
+function wavyCircle(cx, cy, r, waves, amp) {
+  let d = ''; const N = 180;
+  for (let i = 0; i <= N; i++) { const a = i / N * 2 * Math.PI, rr = r + amp * Math.sin(a * waves); d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1); }
+  return d + 'Z';
+}
+
+function mockup(an, meta) {
+  const secs = an.sections.map(s => ({ s, g: geom(s) }));
+  const PAD = 28, LBL = 64, TITLE = 70, MAXW = 1000;
+  if (!secs.length) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160"><rect width="400" height="160" fill="#fff"/><text x="200" y="85" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#888">The mock-up appears here once there are rows or rounds.</text></svg>`;
+  // one scale for every piece so sizes compare honestly
+  const maxW = Math.max(...secs.map(x => x.g.W)), maxH = Math.max(...secs.map(x => x.g.Hh));
+  const sc = Math.min(24, 340 / maxW, 420 / Math.max(maxH, 1));
+  let x = PAD, y = TITLE, rowH = 0, body = '';
+  const boxes = [];
+  for (const { s, g } of secs) {
+    const bw = Math.max(170, g.W * sc + LBL * 2), bh = g.Hh * sc + 56;
+    if (x + bw > MAXW - PAD && x > PAD) { x = PAD; y += rowH + 24; rowH = 0; }
+    boxes.push({ s, g, x, y, bw, bh }); x += bw + 24; rowH = Math.max(rowH, bh);
+  }
+  const totalW = Math.max(420, ...boxes.map(b => b.x + b.bw + PAD)), totalH = y + rowH + 70;
+  for (const b of boxes) {
+    const { s, g } = b, cx = b.x + b.bw / 2;
+    let gfx = `<g id="${esc('piece-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}"><text x="${cx}" y="${b.y + 16}" text-anchor="middle" font-size="15" font-weight="700" fill="#2b2140">${esc(s.name)}</text>`;
+    const top = b.y + 30, bottom = top + g.Hh * sc;
+    if (g.kind === 'rows') {
+      const lastLbl = {};
+      for (const r of g.rows) {
+        const w = r.w * sc, y1 = bottom - r.y1 * sc, hh = Math.max(1, (r.y1 - r.y0) * sc);
+        const fill = r.color ? PAL[r.color] || DEF : DEF, stroke = r.sev ? SEVC[r.sev] : '#6a5a8c';
+        const x0 = cx - w / 2;
+        gfx += `<g data-row="${esc(r.label)}"><rect x="${x0.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${r.sev ? 2 : 0.6}"/>`;
+        if (r.w <= 140 && w / r.w >= 3) { let d = ''; for (let k = 1; k < r.w; k++) { const xx = (x0 + k * sc).toFixed(1); d += `M${xx},${y1.toFixed(1)}v${hh.toFixed(1)}`; } gfx += `<path d="${d}" stroke="#fff" stroke-opacity=".45" stroke-width=".6"/>`; }
+        gfx += '</g>';
+        if (hh >= 9 || r.sev) gfx += `<text x="${(cx + w / 2 + 6).toFixed(1)}" y="${(y1 + hh / 2 + 4).toFixed(1)}" font-size="10" fill="${r.sev ? SEVC[r.sev] : '#6b6280'}">${r.sev ? '⚠ ' : ''}${esc(r.label)} · ${r.w}</text>`;
+      }
+    } else if (g.kind === 'side') {
+      for (const p of g.pts) {
+        const ya = bottom - p.z0 * sc, yb = bottom - p.z1 * sc;
+        const fill = p.color ? PAL[p.color] || DEF : DEF, stroke = p.sev ? SEVC[p.sev] : '#6a5a8c';
+        const d = `M${(cx - p.r0 * sc).toFixed(1)},${ya.toFixed(1)}L${(cx + p.r0 * sc).toFixed(1)},${ya.toFixed(1)}L${(cx + p.r1 * sc).toFixed(1)},${yb.toFixed(1)}L${(cx - p.r1 * sc).toFixed(1)},${yb.toFixed(1)}Z`;
+        gfx += `<path data-round="${esc(p.label)}" d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${p.sev ? 2 : 0.6}"/>`;
+        if (Math.abs(ya - yb) >= 9 || p.sev) gfx += `<text x="${(cx + Math.max(p.r0, p.r1) * sc + 6).toFixed(1)}" y="${((ya + yb) / 2 + 4).toFixed(1)}" font-size="10" fill="${p.sev ? SEVC[p.sev] : '#6b6280'}">${p.sev ? '⚠ ' : ''}${esc(p.label)} · ${p.count}</text>`;
+      }
+    } else {
+      const cy = top + g.Hh * sc / 2;
+      for (let k = g.pts.length - 1; k >= 0; k--) {
+        const p = g.pts[k], rr = Math.max(1, p.r1 * sc), fill = p.color ? PAL[p.color] || DEF : (k % 2 ? '#cdbdf0' : DEF);
+        const stroke = p.sev ? SEVC[p.sev] : '#6a5a8c';
+        const d = p.ruffle ? wavyCircle(cx, cy, rr, Math.max(6, Math.round(p.count / 4)), Math.min(4, rr * 0.06)) : null;
+        gfx += d ? `<path data-round="${esc(p.label)}" d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${p.sev ? 2 : 0.6}"/>`
+                 : `<circle data-round="${esc(p.label)}" cx="${cx}" cy="${cy.toFixed(1)}" r="${rr.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${p.sev ? 2 : 0.6}"/>`;
+      }
+      const flagged = g.pts.filter(p => p.sev);
+      flagged.slice(0, 4).forEach((p, j) => { gfx += `<text x="${cx}" y="${(bottom + 14 + j * 12).toFixed(1)}" text-anchor="middle" font-size="10" fill="${SEVC[p.sev]}">⚠ ${esc(p.label)} · ${p.count}</text>`; });
+    }
+    gfx += `<text x="${cx}" y="${(b.y + b.bh + (g.kind === 'top' ? 22 : 4)).toFixed(1)}" text-anchor="middle" font-size="10" fill="#8a80a0">${g.kind === 'rows' ? 'flat rows, row 1 at bottom' : g.kind === 'side' ? 'side view' : 'seen from above'} · ${s.rounds.length} ${s.mode === 'row' ? 'rows' : 'rounds'}</text></g>`;
+    body += gfx;
+  }
+  const c = an.counts, verdict = c.err ? `${c.err} won’t come out right` + (c.warn ? `, ${c.warn} to check` : '') : c.warn ? `${c.warn} to check` : 'No problems found';
+  let json = JSON.stringify({ app: 'Stitch Doctor', format: 1, name: meta.name, exported: meta.when, pattern: meta.text, problems: an.problems.map(p => ({ severity: p.sev, where: p.where, line: p.line + 1, message: p.msg, text: p.text })) }, null, 1);
+  json = json.replace(/]]>/g, ']]]]><![CDATA[>');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW.toFixed(0)} ${totalH.toFixed(0)}" width="${totalW.toFixed(0)}" height="${totalH.toFixed(0)}" font-family="Segoe UI, Roboto, sans-serif">
+<title>${esc(meta.name)} — Stitch Doctor mock-up</title>
+<metadata id="stitchdoctor"><![CDATA[${json}]]></metadata>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="${PAD}" y="30" font-size="20" font-weight="800" fill="#2b2140">${esc(meta.name)}</text>
+<text x="${PAD}" y="50" font-size="12" fill="${c.err ? SEVC.err : c.warn ? SEVC.warn : '#2e7d32'}">${esc(verdict)} · Stitch Doctor mock-up · ${esc(meta.when)}</text>
+${body}
+<text x="${PAD}" y="${(totalH - 16).toFixed(0)}" font-size="10" fill="#8a80a0">Rough shape from stitch counts (sc ≈ as tall as wide). Red/orange outline = a flagged line. All pieces drawn to the same scale.</text>
+</svg>`;
+}
+
+function fromFile(name, text) {
+  if (/\.svg$/i.test(name) || /^\s*<svg/i.test(text)) {
+    const m = text.match(/<metadata id="stitchdoctor"><!\[CDATA\[([\s\S]*?)\]\]><\/metadata>/);
+    if (m) { try { const j = JSON.parse(m[1].replace(/]]]]><!\[CDATA\[>/g, ']]>')); return { name: j.name, text: j.pattern }; } catch (e) {} }
+    return null;
+  }
+  if (/\.json$/i.test(name)) { try { const j = JSON.parse(text); if (typeof j.pattern === 'string') return { name: j.name, text: j.pattern }; } catch (e) {} return null; }
+  return { name: name.replace(/\.[^.]+$/, ''), text };
+}
+
+return { analyze, mockup, norm, parseLine, fromFile };
+})();
+if (typeof module !== 'undefined') module.exports = SD;
+// ==CORE-END==
+</script>
+
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const KEY = 'stitchdoctor.v1';
+const ed = $('ed');
+const EXAMPLE = `Little Ball
+
+Rnd 1: 6 sc in MR (6)
+Rnd 2: inc x6 (12)
+Rnd 3: [sc, inc] x6 (18)
+Rnd 4: [sc 2, inc] x6 (24)
+Rnd 5: [sc 3, inc] x6 (31)
+Rnds 6-9: sc around (30)
+Rnd 10: [sc 3, dec] x6 (24)
+Rnd 11: [sc 2, dec] x6 (18)
+Rnd 12: [sc, dec] x6 (12)
+Stuff firmly.
+Rnd 13: dec x6 (6)
+Fasten off.`;
+
+// ---------- storage ----------
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
+if (!db || !Array.isArray(db.patterns) || !db.patterns.length) db = { cur: null, patterns: [] };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function newPattern(name, text) { const p = { id: uid(), name: name || 'Untitled pattern', text: text || '', updated: Date.now(), versions: [] }; db.patterns.unshift(p); db.cur = p.id; return p; }
+if (!db.patterns.length) newPattern();
+let cur = db.patterns.find(p => p.id === db.cur) || db.patterns[0];
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Phone storage is full — export a copy to be safe.'); } }
+
+// ---------- undo / redo (our own, so it survives every kind of change) ----------
+let undo = [], redo = [], lastPush = 0, lastText = '';
+function snap(force) {
+  const now = Date.now();
+  if (force || now - lastPush > 900) { undo.push({ text: lastText, sel: ed.selectionStart }); if (undo.length > 300) undo.shift(); redo = []; }
+  lastPush = now; lastText = ed.value;
+}
+function setText(t, keepHistory) {
+  if (keepHistory) { undo.push({ text: ed.value, sel: ed.selectionStart }); redo = []; lastPush = 0; }
+  ed.value = t; lastText = t; changed();
+}
+function doUndo() { if (!undo.length) return; const s = undo.pop(); redo.push({ text: ed.value, sel: ed.selectionStart }); ed.value = s.text; lastText = s.text; lastPush = 0; try { ed.setSelectionRange(s.sel, s.sel); } catch (e) {} changed(); }
+function doRedo() { if (!redo.length) return; const s = redo.pop(); undo.push({ text: ed.value, sel: ed.selectionStart }); ed.value = s.text; lastText = s.text; lastPush = 0; changed(); }
+
+// ---------- analysis + render ----------
+let an = null, tmr = null, saveTmr = null;
+function changed() {
+  cur.text = ed.value; cur.updated = Date.now();
+  clearTimeout(saveTmr); saveTmr = setTimeout(persist, 300);
+  clearTimeout(tmr); tmr = setTimeout(check, 250);
+  buttons();
+}
+function buttons() {
+  $('bUndo').disabled = !undo.length; $('bRedo').disabled = !redo.length;
+  $('bExample').style.display = ed.value.trim() ? 'none' : '';
+  $('pname').textContent = cur.name;
+}
+const SEVNAME = { err: 'Won’t come out right', warn: 'Check this', info: 'Tip' };
+function check() {
+  an = SD.analyze(ed.value);
+  const c = an.counts, st = $('status');
+  if (!ed.value.trim()) { st.className = 'status idle'; $('statusTxt').textContent = 'Type or paste a pattern'; st.querySelector('.ic').textContent = '✍️'; }
+  else if (!c.lines) { st.className = 'status idle'; $('statusTxt').textContent = 'No rows or rounds found yet — start lines with “Row 1:” or “Rnd 1:”'; st.querySelector('.ic').textContent = '🔎'; }
+  else if (c.err) { st.className = 'status err'; $('statusTxt').textContent = `${c.err} won’t come out right${c.warn ? ` · ${c.warn} to check` : ''} — tap to see`; st.querySelector('.ic').textContent = '⚠️'; }
+  else if (c.warn) { st.className = 'status warn'; $('statusTxt').textContent = `${c.warn} thing${c.warn > 1 ? 's' : ''} to check — tap to see`; st.querySelector('.ic').textContent = '👀'; }
+  else { st.className = 'status ok'; $('statusTxt').textContent = `Looks good — ${c.lines} ${c.lines === 1 ? 'line' : 'rows/rounds'} checked${c.info ? ` · ${c.info} tip${c.info > 1 ? 's' : ''}` : ''}`; st.querySelector('.ic').textContent = '✅'; }
+  const pill = $('pill'), n = c.err + c.warn; pill.textContent = n || (c.info ? c.info : '0'); pill.className = 'pill' + (c.err ? ' err' : '');
+  const box = $('probs');
+  if (!an.problems.length) box.innerHTML = `<div class="empty"><div class="big">${c.lines ? '✅' : '🧶'}</div>${c.lines ? 'Nothing to fix. Every count adds up.' : 'Problems show up here as you type.'}</div>`;
+  else box.innerHTML = an.problems.map((p, i) => `<button class="prob ${p.sev}" data-i="${i}"><div class="h"><span class="sev">${SEVNAME[p.sev]}</span><span class="where">${esc(p.where)}</span></div><div class="msg">${esc(p.msg)}</div><div class="q">${esc(p.text.trim())}</div></button>`).join('');
+  $('mock').innerHTML = svgNow();
+}
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const stamp = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function svgNow() { return SD.mockup(an || SD.analyze(ed.value), { name: cur.name, text: ed.value, when: stamp(Date.now()) }); }
+
+// ---------- tabs ----------
+function tab(name) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane' + name));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+$('status').onclick = () => { if (an && an.problems.length) tab('Prob'); };
+$('probs').onclick = (e) => { const b = e.target.closest('.prob'); if (!b) return; goLine(an.problems[+b.dataset.i].line); };
+function goLine(n) {
+  tab('Edit');
+  const ls = ed.value.split('\n'); let a = 0; for (let i = 0; i < n; i++) a += ls[i].length + 1;
+  ed.focus(); ed.setSelectionRange(a, a + (ls[n] || '').length);
+  const lh = parseFloat(getComputedStyle(ed).lineHeight) || 26; ed.scrollTop = Math.max(0, n * lh - ed.clientHeight / 3);
+  ed.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+// ---------- editor events ----------
+ed.addEventListener('beforeinput', () => snap(false));
+ed.addEventListener('input', () => { lastText = ed.value; changed(); });
+ed.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+  else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); doRedo(); }
+  else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); saveVersion(); }
+});
+$('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo;
+$('bExample').onclick = () => { if (cur.name === 'Untitled pattern') cur.name = 'Little Ball (example)'; setText(EXAMPLE, true); };
+
+// ---------- save / versions ----------
+function saveVersion(label) {
+  const last = cur.versions[0];
+  if (last && last.text === ed.value && !label) { toast('Already saved ✓'); return; }
+  const a = SD.analyze(ed.value);
+  cur.versions.unshift({ t: Date.now(), text: ed.value, label: label || null, err: a.counts.err, warn: a.counts.warn });
+  if (cur.versions.length > 200) cur.versions.length = 200;
+  persist(); if (!label) toast(`Saved as version ${cur.versions.length} ✓`);
+}
+$('bSave').onclick = () => saveVersion();
+function verLine(v, n) { return `${v.label ? esc(v.label) + ' · ' : ''}${stamp(v.t)}<small>${v.err ? v.err + ' to fix' : v.warn ? v.warn + ' to check' : 'no problems'} · ${v.text.split('\n').filter(x => x.trim()).length} lines</small>`; }
+$('bVers').onclick = () => {
+  if (!cur.versions.length) { sheet('Versions', `<div class="empty"><div class="big">🕘</div>No saved versions yet.<br>Tap <b>💾 Save</b> to keep a copy you can go back to.</div>`); return; }
+  sheet('Versions', cur.versions.map((v, i) => `<div class="item"><div class="t">Version ${cur.versions.length - i}${i === 0 ? ' (newest)' : ''} · ${verLine(v)}</div><button class="mini ghost" data-look="${i}">Look</button><button class="mini" data-back="${i}">Go back</button></div>`).join(''));
+  $('sheet').onclick = (e) => {
+    const l = e.target.dataset.look, b = e.target.dataset.back;
+    if (l != null) { const v = cur.versions[+l]; sheet(`Version ${cur.versions.length - l}`, `<div class="preview">${esc(v.text)}</div><div class="row"><button class="btn" id="vBack">Go back to this version</button><button class="btn ghost" id="vList">Back to list</button></div>`);
+      $('vBack').onclick = () => goBack(+l); $('vList').onclick = () => $('bVers').click(); }
+    if (b != null) goBack(+b);
+  };
+};
+function goBack(i) {
+  const v = cur.versions[i], n = cur.versions.length - i;
+  if (ed.value !== (cur.versions[0] && cur.versions[0].text) && ed.value.trim()) saveVersion('Before going back');
+  setText(v.text, true); closeSheet(); tab('Edit');
+  toast(`Back to version ${n}.`, 'Undo', doUndo);
+}
+
+// ---------- patterns ----------
+$('pname').onclick = () => {
+  const list = db.patterns.map(p => `<div class="item ${p.id === cur.id ? 'cur' : ''}"><button class="t" style="border:0;background:none;text-align:left;padding:0" data-open="${p.id}"><b>${esc(p.name)}</b><small>Edited ${stamp(p.updated)} · ${p.versions.length} saved version${p.versions.length === 1 ? '' : 's'}</small></button>${p.id === cur.id ? '<button class="mini ghost" data-ren="1">Rename</button>' : ''}<button class="mini ghost" data-del="${p.id}" aria-label="Delete">🗑</button></div>`).join('');
+  sheet('Your patterns', list + `<div class="row"><button class="btn" id="pNew">＋ New pattern</button></div>`);
+  $('pNew').onclick = () => { closeSheet(); $('bNew').click(); };
+  $('sheet').onclick = (e) => {
+    const t = e.target.closest('[data-open],[data-ren],[data-del]'); if (!t) return;
+    if (t.dataset.open) { switchTo(t.dataset.open); closeSheet(); }
+    else if (t.dataset.ren) rename();
+    else if (t.dataset.del) {
+      const p = db.patterns.find(x => x.id === t.dataset.del);
+      sheet('Delete pattern?', `<p>Delete <b>${esc(p.name)}</b> and all ${p.versions.length} saved versions? This can’t be undone.</p><div class="row"><button class="btn danger" id="dYes">Delete</button><button class="btn ghost" id="dNo">Keep it</button></div>`);
+      $('dNo').onclick = () => $('pname').click();
+      $('dYes').onclick = () => { db.patterns = db.patterns.filter(x => x.id !== p.id); if (!db.patterns.length) newPattern(); if (p.id === cur.id) switchTo(db.patterns[0].id); persist(); $('pname').click(); };
+    }
+  };
+};
+function rename() {
+  sheet('Name this pattern', `<input class="name" id="nm" value="${esc(cur.name)}" maxlength="80"><div class="row"><button class="btn" id="nmOk">Done</button></div>`);
+  const nm = $('nm'); nm.focus(); nm.select();
+  const ok = () => { cur.name = nm.value.trim() || 'Untitled pattern'; persist(); buttons(); check(); closeSheet(); };
+  $('nmOk').onclick = ok; nm.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+}
+function switchTo(id) { cur = db.patterns.find(p => p.id === id); db.cur = id; persist(); undo = []; redo = []; ed.value = cur.text; lastText = cur.text; changed(); tab('Edit'); }
+$('bNew').onclick = () => { newPattern(); persist(); switchTo(db.cur); rename(); };
+
+// ---------- open / export ----------
+$('bOpen').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  const txt = await f.text(), got = SD.fromFile(f.name, txt);
+  if (!got) { toast('That file has no pattern in it I can read.'); return; }
+  if (!ed.value.trim()) { cur.name = got.name || cur.name; setText(got.text, true); }
+  else { newPattern(got.name, ''); switchTo(db.cur); setText(got.text, false); }
+  persist(); buttons(); toast(`Opened “${cur.name}”`);
+};
+const safe = (s) => (s || 'pattern').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'pattern';
+function report() {
+  const a = an || SD.analyze(ed.value);
+  return `# ${cur.name}\n\nChecked by Stitch Doctor, ${stamp(Date.now())}\n\n## Pattern\n\n\`\`\`\n${ed.value}\n\`\`\`\n\n## Problems (${a.problems.length})\n\n` +
+    (a.problems.length ? a.problems.map(p => `- **${SEVNAME[p.sev]}** — ${p.where} (line ${p.line + 1}): ${p.msg}\n  > ${p.text.trim()}`).join('\n') : 'None found.') + '\n';
+}
+async function give(name, type, data) {
+  const blob = new Blob([data], { type });
+  const file = new File([blob], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`Saved ${name}`);
+}
+$('bSaveSvg').onclick = () => give(safe(cur.name) + '-mockup.svg', 'image/svg+xml', svgNow());
+$('bExport').onclick = () => {
+  sheet('Export', `
+    <button class="item" id="xSvg"><span style="font-size:26px">🖼️</span><span class="t"><b>Mock-up picture</b><small>.svg — opens anywhere, editable, and carries the pattern inside so Claude can read it back</small></span></button>
+    <button class="item" id="xMd"><span style="font-size:26px">📝</span><span class="t"><b>Pattern + problems</b><small>.md — easy to read, paste into a message to Claude</small></span></button>
+    <button class="item" id="xTxt"><span style="font-size:26px">📄</span><span class="t"><b>Just the pattern</b><small>.txt</small></span></button>`);
+  $('xSvg').onclick = () => { closeSheet(); give(safe(cur.name) + '-mockup.svg', 'image/svg+xml', svgNow()); };
+  $('xMd').onclick = () => { closeSheet(); give(safe(cur.name) + '-check.md', 'text/markdown', report()); };
+  $('xTxt').onclick = () => { closeSheet(); give(safe(cur.name) + '.txt', 'text/plain', ed.value); };
+};
+
+// ---------- sheet + toast ----------
+function sheet(title, html) { $('sheet').onclick = null; $('sheet').innerHTML = `<h2><span>${esc(title)}</span><button class="x" id="sx" aria-label="Close">✕</button></h2>${html}`; $('scrim').classList.add('on'); $('sx').onclick = closeSheet; }
+function closeSheet() { $('scrim').classList.remove('on'); }
+$('scrim').onclick = (e) => { if (e.target === $('scrim')) closeSheet(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+let tt;
+function toast(msg, act, fn) { const t = $('toast'); t.innerHTML = esc(msg) + (act ? `<button id="tAct">${esc(act)}</button>` : ''); t.classList.add('on'); if (act) $('tAct').onclick = () => { fn(); t.classList.remove('on'); }; clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), act ? 6000 : 2200); }
+
+// ---------- start ----------
+ed.value = cur.text; lastText = cur.text; buttons(); check();
+window.addEventListener('pagehide', persist);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+})();
+</script>
+</body>
+</html>
