@@ -1,0 +1,17 @@
+{
+  "name": "Stitch Doctor",
+  "short_name": "Stitch Doctor",
+  "description": "Checks crochet patterns for stitch-count and shaping mistakes and draws a mock-up.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f4fb",
+  "theme_color": "#4b2e83",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
